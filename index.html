@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newmeg Srl - Corporate Gateway - Configurazione Router</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            transition: background-color 0.5s;
+        }
+        
+        /* Headers & Gradients */
+        .header-transition {
+            transition: background 0.5s ease-in-out;
+        }
+        .tplink-header {
+            background: linear-gradient(135deg, #0d9da9 0%, #087d89 100%);
+        }
+        .fritz-header {
+            background: linear-gradient(135deg, #c00d0d 0%, #990000 100%);
+        }
+
+        /* Card Styles */
+        .step-card {
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.3s;
+        }
+        .step-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* TP-Link Specific UI */
+        .tplink-mock-ui {
+            font-family: 'Segoe UI', sans-serif;
+            border: 1px solid #cbd5e1;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .tplink-mock-header {
+            background-color: #0d9da9;
+            color: white;
+            padding: 8px 12px;
+            font-weight: 600;
+        }
+
+        /* FRITZ!Box Specific UI */
+        .fritz-mock-ui {
+            font-family: Arial, sans-serif;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .fritz-mock-header {
+            background-color: #fde047; /* Fritz Yellow */
+            border-bottom: 4px solid #cc0000; /* Fritz Red */
+            color: #333;
+            padding: 10px 15px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        .fritz-logo {
+            font-weight: 900;
+            color: #cc0000;
+            margin-right: 10px;
+            font-style: italic;
+        }
+        .fritz-tab {
+            background-color: #3b82f6;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        /* Toggle Switch UI */
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background-color: #cbd5e1;
+            border-radius: 999px;
+            transition: background-color 0.2s;
+        }
+        .toggle-switch.active {
+            background-color: #10b981;
+        }
+        .toggle-dot {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        .toggle-switch.active .toggle-dot {
+            transform: translateX(20px);
+        }
+
+        /* Utilities */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Print adjustments */
+        @media print {
+            body { background: white; -webkit-print-color-adjust: exact; }
+            .no-print { display: none; }
+            .step-card { break-inside: avoid; border: 1px solid #ddd; box-shadow: none; margin-bottom: 20px; }
+            .main-header { color: black !important; background: white !important; padding: 20px 0; border-bottom: 2px solid #ccc; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header Dinamico -->
+    <header id="main-header" class="header-transition tplink-header text-white pt-10 pb-24 px-4 shadow-lg relative overflow-hidden text-center">
+        <!-- Background Icons -->
+        <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+            <i class="fas fa-network-wired absolute top-10 left-10 text-8xl"></i>
+            <i class="fas fa-server absolute bottom-10 right-10 text-9xl"></i>
+        </div>
+
+        <div class="max-w-4xl mx-auto relative z-10">
+            <!-- Brand Selector -->
+            <div class="flex justify-center gap-4 mb-8 no-print">
+                <button onclick="switchMode('tplink')" id="btn-tplink" class="bg-white text-cyan-700 px-6 py-2 rounded-full font-bold shadow-lg border-2 border-cyan-500 transition-all transform scale-105 ring-4 ring-cyan-500/30">
+                    <i class="fas fa-check-circle mr-2" id="icon-tplink"></i>TP-Link
+                </button>
+                <button onclick="switchMode('fritz')" id="btn-fritz" class="bg-white/90 text-slate-500 px-6 py-2 rounded-full font-bold shadow border-2 border-transparent transition-all hover:bg-white hover:text-red-700">
+                    <i class="far fa-circle mr-2" id="icon-fritz"></i>FRITZ!Box
+                </button>
+            </div>
+
+            <div class="inline-flex items-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-sm font-semibold mb-6 backdrop-blur-sm border border-white/20 shadow-sm">
+                <i class="fas fa-tools"></i>
+                Guida Tecnica
+            </div>
+            <h1 class="text-3xl md:text-5xl font-bold mb-4 tracking-tight" id="header-title">Configurazione Router TP-Link</h1>
+            <p class="text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed font-light">
+                Setup connessione <span class="font-bold">PPPoE</span>, <span class="font-bold">IP Statico</span> e diagnostica remota.
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-4xl mx-auto px-4 -mt-16 pb-20 relative z-20 space-y-6">
+
+        <!-- Important Notice Banner (Shared) -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r shadow-md flex items-start gap-3 relative z-30">
+            <div class="text-amber-500 mt-0.5"><i class="fas fa-exclamation-circle text-xl"></i></div>
+            <div>
+                <h3 class="font-bold text-amber-900 text-sm uppercase tracking-wide">Avviso Importante</h3>
+                <p class="text-amber-800 text-sm mt-1 leading-relaxed">
+                    Questa guida è un esempio. È necessario inserire i <strong>parametri specifici</strong> (Username, Password, IP Statico) forniti dal provider. Non utilizzare dati generici.
+                </p>
+            </div>
+        </div>
+
+        <!-- NEW: Configuration Data Card (Shared) -->
+        <div class="bg-blue-50 border-l-4 border-blue-600 p-5 rounded-r shadow-md relative z-30 flex flex-col gap-2">
+            <div>
+                <h3 class="font-bold text-blue-900 text-md mb-2"><i class="fas fa-list-ul mr-2"></i>Dati di configurazione forniti:</h3>
+                <ul class="list-disc list-inside text-blue-800 text-sm space-y-1 ml-1">
+                    <li><span class="font-semibold">Username PPPOE</span> (vedi documento attivazione)</li>
+                    <li><span class="font-semibold">Password PPPOE</span> (vedi documento attivazione)</li>
+                    <li><span class="font-semibold">Indirizzo IP statico per porta WAN:</span> Tipo > 100.64.x.x</li>
+                </ul>
+            </div>
+            <div class="mt-2 pt-2 border-t border-blue-200 text-xs text-blue-700 italic">
+                <i class="fas fa-info-circle mr-1"></i> Il funzionamento con router proprietari di gestori ( TIM, WIND, FASTWEB, ecc.) non è garantito ne supportato.
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TP-LINK CONTENT BLOCK -->
+        <!-- ========================================== -->
+        <div id="tplink-content" class="space-y-6 fade-in">
+            
+            <!-- TP-Link Specific Resource -->
+            <div class="step-card bg-indigo-50 rounded-xl shadow-sm p-5 border border-indigo-100 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-indigo-100 p-3 rounded-full text-indigo-600"><i class="fas fa-book-reader text-xl"></i></div>
+                    <div>
+                        <h3 class="font-bold text-indigo-900">Modello AX3000 (Archer AX55)?</h3>
+                        <p class="text-sm text-indigo-700">Guida basata sull'interfaccia Wi-Fi 6 TP-Link.</p>
+                    </div>
+                </div>
+                <a href="https://www.tp-link.com/it/support/download/archer-ax55/" target="_blank" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2 px-4 rounded transition shadow-sm whitespace-nowrap">
+                    <i class="fas fa-external-link-alt mr-2"></i>Manuale
+                </a>
+            </div>
+
+            <!-- STEP 1: Hardware TP-Link -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-cyan-500 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-cyan-100 w-14 h-14 rounded-full flex items-center justify-center text-cyan-700 text-2xl font-bold mb-2 shadow-sm">1</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Hardware</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Collegamenti Fisici</h2>
+                    <p class="text-slate-600 mb-4">Collega il cavo Internet (ONT/Antenna) alla porta <strong>WAN BLU</strong>.</p>
+                    <div class="bg-slate-100 rounded p-4 text-center border border-slate-200">
+                        <i class="fas fa-ethernet text-cyan-600 text-4xl mb-2"></i>
+                        <p class="text-sm font-bold text-slate-600">Porta "Internet" o "WAN" (Colore Blu)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Access TP-Link -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-cyan-500 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-cyan-100 w-14 h-14 rounded-full flex items-center justify-center text-cyan-700 text-2xl font-bold mb-2 shadow-sm">2</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Login</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Accesso al Pannello</h2>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-3 rounded border">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Indirizzo</span>
+                            <span class="font-mono text-slate-800 font-bold">192.168.0.1</span> <span class="text-xs text-slate-400">o 192.168.1.1</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded border">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Credenziali Default</span>
+                            <span class="font-mono text-slate-800">admin / admin</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3: PPPoE TP-Link -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-cyan-500 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-cyan-100 w-14 h-14 rounded-full flex items-center justify-center text-cyan-700 text-2xl font-bold mb-2 shadow-sm">3</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Internet</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Configurazione PPPoE</h2>
+                    <p class="text-slate-600 mb-4">Menu: <strong>Network > Internet</strong>. Seleziona <strong>PPPoE</strong>.</p>
+                    
+                    <div class="tplink-mock-ui shadow-lg">
+                        <div class="tplink-mock-header"><i class="fas fa-globe mr-2"></i>WAN Settings</div>
+                        <div class="p-4 bg-white space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Connection Type</label>
+                                <select class="w-full border p-2 rounded bg-cyan-50 border-cyan-300 font-bold text-cyan-800"><option>PPPoE</option></select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Username</label>
+                                    <input type="text" class="w-full border p-2 rounded" placeholder="tuo_utente">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Password</label>
+                                    <input type="password" class="w-full border p-2 rounded" placeholder="••••••">
+                                </div>
+                            </div>
+                            <div class="bg-yellow-50 p-3 rounded border border-yellow-200 mt-2">
+                                <label class="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked class="text-cyan-600" readonly>
+                                    <span class="text-sm font-bold text-slate-700">Usa Indirizzo IP Specificato</span>
+                                </label>
+                                <input type="text" class="w-full border p-2 rounded bg-white" placeholder="Inserisci solo IP (es. 2.155.xx.xx)">
+                                <p class="text-xs text-slate-500 mt-1 italic">*Subnet e Gateway non richiesti in PPPoE su questo modello.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <!-- STEP 4: DNS TP-Link -->
+             <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-cyan-500 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-cyan-100 w-14 h-14 rounded-full flex items-center justify-center text-cyan-700 text-2xl font-bold mb-2 shadow-sm">4</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">DNS</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">DNS Manuali</h2>
+                    <p class="text-slate-600 mb-2">Nella sezione <strong>Advanced</strong>, imposta i DNS.</p>
+                    <div class="bg-slate-50 p-4 rounded border font-mono text-sm">
+                        <div class="mb-2">Primary DNS: <span class="font-bold text-slate-800">8.8.8.8</span></div>
+                        <div>Secondary DNS: <span class="font-bold text-slate-800">1.1.1.1</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 5: LAN/Wifi TP-Link -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-cyan-500 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-cyan-100 w-14 h-14 rounded-full flex items-center justify-center text-cyan-700 text-2xl font-bold mb-2 shadow-sm">5</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">LAN/WiFi</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Rete Locale</h2>
+                    <p class="text-slate-600 text-sm mb-2">Configura SSID e Password Wireless per 2.4GHz e 5GHz.</p>
+                    <p class="text-slate-600 text-sm">DHCP Range consigliato: <span class="font-mono">192.168.0.100 - 199</span></p>
+                </div>
+            </div>
+
+            <!-- STEP 6: Ping TP-Link -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-rose-500 flex flex-col md:flex-row gap-6 ring-1 ring-rose-100">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-rose-100 w-14 h-14 rounded-full flex items-center justify-center text-rose-600 text-2xl font-bold mb-2 shadow-sm animate-pulse"><i class="fas fa-exclamation"></i></div>
+                    <span class="text-xs font-bold text-rose-500 uppercase">Ping</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Abilitazione Ping (ICMP)</h2>
+                    <p class="text-slate-600 mb-3 text-sm">Menu: <strong>System Tools > Administration</strong>.</p>
+                    <div class="bg-slate-800 text-white p-4 rounded text-sm">
+                        <div class="flex justify-between items-center">
+                            <span>WAN Ping / Remote Management</span>
+                            <div class="toggle-switch active"><div class="toggle-dot"></div></div>
+                        </div>
+                        <p class="text-green-400 text-xs mt-2">Deve essere ABILITATO (ON)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- FRITZ!BOX CONTENT BLOCK -->
+        <!-- ========================================== -->
+        <div id="fritz-content" class="space-y-6 hidden fade-in">
+            
+            <!-- Fritz Specific Resource -->
+            <div class="step-card bg-red-50 rounded-xl shadow-sm p-5 border border-red-100 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-red-100 p-3 rounded-full text-red-600"><i class="fas fa-bolt text-xl"></i></div>
+                    <div>
+                        <h3 class="font-bold text-red-900">Serie FRITZ!Box 75xx?</h3>
+                        <p class="text-sm text-red-700">Configurazione avanzata per FritzOS 7.50+</p>
+                    </div>
+                </div>
+                <a href="https://it.avm.de/assistenza/" target="_blank" class="bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-2 px-4 rounded transition shadow-sm whitespace-nowrap">
+                    <i class="fas fa-external-link-alt mr-2"></i>Assistenza AVM
+                </a>
+            </div>
+
+            <!-- STEP 1: Hardware Fritz -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm">1</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Hardware</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Porta WAN / LAN 1</h2>
+                    <p class="text-slate-600 mb-4">La porta da utilizzare varia a seconda del modello:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 border p-4 rounded text-center">
+                            <h4 class="font-bold text-slate-700 mb-1">Modelli 7530 / 7530 AX</h4>
+                            <p class="text-sm text-slate-600">Usa la porta <strong>LAN 1</strong></p>
+                            <div class="mt-2 text-xs bg-yellow-100 text-yellow-800 p-1 rounded inline-block">Diventa porta WAN</div>
+                        </div>
+                        <div class="bg-slate-50 border p-4 rounded text-center">
+                            <h4 class="font-bold text-slate-700 mb-1">Modelli 7590 / 4060</h4>
+                            <p class="text-sm text-slate-600">Usa la porta <strong>WAN Blu</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Access Fritz -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm">2</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Login</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Accesso FritzOS</h2>
+                    <div class="bg-slate-100 p-4 rounded border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Indirizzo Browser</span>
+                            <span class="font-mono font-bold text-red-700 text-lg">fritz.box</span>
+                            <span class="text-sm text-slate-500 ml-2">(o 192.168.178.1)</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Password</span>
+                            <span class="text-xs text-slate-600">Sotto il dispositivo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3: PPPoE Fritz -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm">3</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Internet</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Configurazione Provider</h2>
+                    <p class="text-slate-600 mb-3 text-sm">Vai su <strong>Internet > Dati di accesso > Accesso a Internet</strong>.</p>
+                    
+                    <div class="fritz-mock-ui">
+                        <div class="fritz-mock-header">
+                            <span class="fritz-logo">FRITZ!</span>Box
+                        </div>
+                        <div class="p-5 bg-white space-y-4 text-sm">
+                            <div>
+                                <label class="font-bold block mb-1">Provider Internet</label>
+                                <select class="w-full border p-1 bg-white text-slate-800"><option>Altro provider Internet</option></select>
+                            </div>
+                            <div>
+                                <label class="font-bold block mb-1">Nome</label>
+                                <input type="text" value="MioProvider" class="w-full border p-1 text-slate-600">
+                            </div>
+                            
+                            <hr class="border-slate-200">
+                            
+                            <div>
+                                <label class="font-bold block mb-2 text-red-700">Connessione</label>
+                                <div class="space-y-2 pl-2">
+                                    <label class="flex items-start gap-2">
+                                        <input type="radio" checked name="conn" class="mt-1">
+                                        <span>Collegamento a modem o router esterno</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="font-bold block mb-2 text-red-700">Modalità</label>
+                                <div class="space-y-2 pl-2">
+                                    <label class="flex items-start gap-2">
+                                        <input type="radio" checked name="mode" class="mt-1">
+                                        <div>
+                                            <span class="font-bold">Stabilire autonomamente la connessione</span>
+                                            <div class="text-xs text-slate-500">(Il FRITZ!Box stabilisce la connessione - PPPoE)</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-3 border rounded">
+                                <label class="font-bold block mb-1">Dati di Accesso</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" placeholder="Username" class="border p-1">
+                                    <input type="password" placeholder="Password" class="border p-1">
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between items-center bg-blue-50 p-2 rounded cursor-pointer border border-blue-100">
+                                    <span class="text-blue-700 font-bold text-xs">Cambiare impostazioni della connessione</span>
+                                    <i class="fas fa-chevron-down text-blue-500"></i>
+                                </div>
+                                <div class="mt-2 pl-2 text-xs text-slate-600">
+                                    *Inserire valori velocità Up/Down (Es. 1000/1000 Mbit/s) <span class="text-red-600 font-bold">OBBLIGATORIO</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 4: DNS Fritz -->
+             <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm">4</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">DNS</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Server DNS</h2>
+                    <p class="text-slate-600 mb-2 text-sm">Tab <strong>Server DNS</strong> (In alto nella pagina Dati di accesso).</p>
+                    <div class="bg-yellow-50 p-4 rounded border border-yellow-200">
+                        <label class="flex items-center gap-2 mb-2">
+                            <input type="radio" checked class="text-red-600">
+                            <span class="font-bold text-sm">Usare altri server DNSv4</span>
+                        </label>
+                        <div class="grid gap-2 pl-6">
+                            <input type="text" value="8.8.8.8" readonly class="w-40 border bg-white px-2 py-1 font-mono text-sm">
+                            <input type="text" value="1.1.1.1" readonly class="w-40 border bg-white px-2 py-1 font-mono text-sm">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 5: LAN Fritz -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm">5</div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Rete</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Wi-Fi e Rete Ospiti</h2>
+                    <p class="text-slate-600 text-sm">Configurabile dal menu <strong>Wi-Fi</strong>. Si consiglia di separare le bande 2.4 e 5GHz se necessario, oppure usare il Mesh Steering automatico di AVM.</p>
+                </div>
+            </div>
+
+            <!-- STEP 6: Ping Fritz -->
+            <div class="step-card bg-white rounded-xl shadow-md p-6 border-l-8 border-red-600 flex flex-col md:flex-row gap-6 ring-1 ring-red-100">
+                <div class="flex-shrink-0 flex flex-col items-center">
+                    <div class="bg-red-100 w-14 h-14 rounded-full flex items-center justify-center text-red-700 text-2xl font-bold mb-2 shadow-sm animate-pulse"><i class="fas fa-exclamation"></i></div>
+                    <span class="text-xs font-bold text-red-600 uppercase">Ping</span>
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">Abilitazione Ping</h2>
+                    <p class="text-slate-600 mb-3 text-sm">Vai su <strong>Internet > Filtri > Liste</strong>.</p>
+                    <div class="bg-slate-100 p-4 rounded border border-slate-300">
+                        <h4 class="font-bold text-sm mb-2">Impostazioni globali filtri</h4>
+                        <label class="flex items-center gap-3 bg-white p-2 rounded border border-slate-200 opacity-60">
+                            <div class="w-5 h-5 border rounded flex items-center justify-center"></div>
+                            <span class="text-sm line-through text-slate-400">Firewall in modalità stealth</span>
+                        </label>
+                        <p class="text-red-600 font-bold text-xs mt-2"><i class="fas fa-check mr-1"></i> Togliere la spunta per permettere il Ping.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- End Fritz Content -->
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center pb-8 text-slate-400 text-sm">
+        <p class="font-bold text-slate-500 mb-2">Newmeg Srl - Corporate Gateway - 2025 - Tutti i diritti riservati</p>
+        <p class="mb-2" id="footer-text"><i class="fas fa-check-circle mr-1"></i> Seleziona il tuo router per iniziare.</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        function switchMode(brand) {
+            const header = document.getElementById('main-header');
+            const title = document.getElementById('header-title');
+            
+            const tplinkContent = document.getElementById('tplink-content');
+            const fritzContent = document.getElementById('fritz-content');
+            
+            const btnTplink = document.getElementById('btn-tplink');
+            const btnFritz = document.getElementById('btn-fritz');
+            
+            const iconTplink = document.getElementById('icon-tplink');
+            const iconFritz = document.getElementById('icon-fritz');
+
+            if (brand === 'tplink') {
+                // Show TP-Link
+                tplinkContent.classList.remove('hidden');
+                fritzContent.classList.add('hidden');
+                
+                // Styles
+                header.classList.remove('fritz-header');
+                header.classList.add('tplink-header');
+                title.textContent = "Configurazione Router TP-Link";
+                
+                // Buttons
+                btnTplink.className = 'bg-white text-cyan-700 px-6 py-2 rounded-full font-bold shadow-lg border-2 border-cyan-500 transition-all transform scale-105 ring-4 ring-cyan-500/30';
+                btnFritz.className = 'bg-white/90 text-slate-500 px-6 py-2 rounded-full font-bold shadow border-2 border-transparent transition-all hover:bg-white hover:text-red-700';
+                
+                // Icons
+                iconTplink.className = "fas fa-check-circle mr-2";
+                iconFritz.className = "far fa-circle mr-2";
+
+            } else {
+                // Show Fritz
+                fritzContent.classList.remove('hidden');
+                tplinkContent.classList.add('hidden');
+                
+                // Styles
+                header.classList.remove('tplink-header');
+                header.classList.add('fritz-header');
+                title.textContent = "Configurazione FRITZ!Box";
+
+                // Buttons
+                btnFritz.className = 'bg-white text-red-700 px-6 py-2 rounded-full font-bold shadow-lg border-2 border-red-600 transition-all transform scale-105 ring-4 ring-red-500/30';
+                btnTplink.className = 'bg-white/90 text-slate-500 px-6 py-2 rounded-full font-bold shadow border-2 border-transparent transition-all hover:bg-white hover:text-cyan-700';
+
+                // Icons
+                iconFritz.className = "fas fa-check-circle mr-2";
+                iconTplink.className = "far fa-circle mr-2";
+            }
+        }
+    </script>
+</body>
+</html>
